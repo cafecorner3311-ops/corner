@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cafe Corner | POS & QR Orders</title>
+<style>
+:root{--ink:#342014;--brown:#704321;--gold:#d9a65a;--cream:#fff8eb;--paper:#fffdf8;--muted:#897968;--line:#eadcc8;--green:#26734d}
+*{box-sizing:border-box}body{margin:0;background:#f5eee3;color:var(--ink);font:15px/1.45 Inter,system-ui,Arial}
+header{background:var(--ink);color:#fff7e9;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font:700 25px Georgia,serif;letter-spacing:1px}.brand small{display:block;font:11px system-ui;letter-spacing:3px;color:#e6c18d}
+nav{display:flex;gap:8px;flex-wrap:wrap}button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--brown);color:white;cursor:pointer;font-weight:650}button.secondary{background:#f1e5d3;color:var(--ink)}button.active{background:var(--gold);color:#2e1b0e}
+main{max-width:1380px;margin:24px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:18px;flex-wrap:wrap}.eyebrow{color:var(--brown);font-size:11px;font-weight:800;letter-spacing:2px}.intro h1{font:700 30px Georgia;margin:4px 0}.muted{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;align-items:start}.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 5px 18px #4d2d1110}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.tools input{flex:1;min-width:180px}.tools input,.tools select{padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink)}
+cats{display:block}.categories{display:flex;gap:8px;overflow:auto;padding-bottom:12px}.categories button{white-space:nowrap;font-size:13px}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:11px}.item{border:1px solid var(--line);border-radius:13px;padding:13px;background:white;display:flex;flex-direction:column;gap:8px}.item h3{font:700 16px Georgia;margin:0}.item .cat{font-size:11px;color:var(--muted)}.price{font-weight:800;color:var(--brown)}.variants{display:flex;gap:6px;flex-wrap:wrap}.variants button{padding:7px 9px;font-size:12px;background:#f3e7d6;color:var(--ink)}.variants button:hover{background:var(--gold)}
+.cart h2,.panel h2{font:700 20px Georgia;margin:0 0 12px}.cart-row{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.cart-row small{display:block;color:var(--muted)}.qty{display:flex;align-items:center;gap:6px}.qty button{padding:3px 8px;border-radius:7px}.totals{margin-top:12px}.total-line{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:20px;font-weight:850;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}.full{width:100%;margin-top:10px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;font-weight:700;color:var(--muted)}.field input,.field select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white}
+.hidden{display:none!important}.notice{background:#fff1d8;border:1px solid #edd2a6;padding:12px;border-radius:12px;color:#69431f;font-size:13px;margin-bottom:16px}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:16px}.stat strong{display:block;font:700 25px Georgia}.orders{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.order{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fff}.pill{font-size:11px;background:#e6f3e9;color:var(--green);padding:4px 8px;border-radius:30px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.cart{position:static}.statgrid{grid-template-columns:1fr 1fr}}
+@media print{header,nav,.intro,.tools,.categories,.menu-grid,.no-print,footer{display:none!important}body{background:white}.layout{display:block}.panel{border:0;box-shadow:none}.cart{width:100%}}
+</style></head>
+<body>
+<header><div class="brand">CAFE CORNER<small>GOOD FOOD • GOOD MOOD</small></div>
+<nav><button class="active" data-view="pos">Staff POS</button><button class="secondary" data-view="customer">Customer QR Menu</button><button class="secondary" data-view="admin">Admin</button></nav></header>
+<main>
+<section id="posView">
+<div class="intro"><div><div class="eyebrow">CAFE CORNER / POINT OF SALE</div><h1>Billing counter</h1><div class="muted">Choose items, add them to the bill and print a receipt.</div></div><span class="pill">Demo mode</span></div>
+<div class="notice">This is a working front-end demo. Orders stay in this browser only; staff accounts, shared live orders and real payment processing need a connected backend and payment gateway.</div>
+<div class="layout"><section class="panel">
+<div class="tools"><input id="search" placeholder="Search menu items…"><select id="table"><option value="Counter">Counter / Takeaway</option><option>Table 1</option><option>Table 2</option><option>Table 3</option><option>Table 4</option><option>Table 5</option></select></div>
+<div id="categories" class="categories"></div><div id="menu" class="menu-grid"></div>
+</section><aside class="panel cart"><h2>Current bill</h2><div id="cart"></div><div class="totals"><div class="total-line"><span>Subtotal</span><b id="subtotal">₹0</b></div><div class="total-line grand"><span>Total</span><span id="total">₹0</span></div></div>
+<div class="field"><label>Payment method</label><select id="payment"><option>Cash</option><option>UPI (record payment)</option><option>Online (gateway setup required)</option></select></div>
+<button class="full" id="checkout">Complete & print receipt</button><button class="full secondary" id="clear">Clear bill</button></aside></div>
+<div class="panel" style="margin-top:16px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0">Live QR orders</h2>
+    <button id="enableSound" class="secondary" type="button">Enable order sound</button>
+  </div>
+  <p class="muted" id="firebaseStatus">Connecting to Firebase…</p>
+  <div id="liveOrders" class="orders"><p class="muted">Waiting for customer orders…</p></div>
+</div>
+</section>
+<section id="customerView" class="hidden">
+<div class="intro"><div><div class="eyebrow">CAFE CORNER / SELF ORDERING</div><h1>Scan. Choose. Enjoy.</h1><div class="muted">Customer menu preview — choose a table to simulate a QR order.</div></div></div>
+<div class="notice">In the live website, each table QR will open this menu with its table number already selected. This preview does not yet publish a live QR link.</div>
+<div class="layout"><section class="panel"><div class="field"><label>Your table</label><select id="custTable"><option>Table 1</option><option>Table 2</option><option>Table 3</option><option>Table 4</option><option>Table 5</option></select></div><div class="tools"><input id="custSearch" placeholder="Search food and drinks…"></div><div id="custMenu" class="menu-grid"></div></section><aside class="panel"><h2>Your order</h2><div id="custCart"></div><button class="full" id="placeOrder">Place demo order</button><p class="muted" id="orderMessage"></p></aside></div>
+</section>
+<section id="adminView" class="hidden">
+<div class="intro"><div><div class="eyebrow">CAFE CORNER / OWNER</div><h1>Admin overview</h1><div class="muted">Starter dashboard preview.</div></div></div>
+<div class="notice">Admin and staff login, sales reports, inventory and cloud-synced order management will be enabled when the website is connected to a secure backend.</div>
+<div class="statgrid">
+<div class="stat"><span class="muted">Today's sales</span><strong id="todaySales">₹0</strong></div>
+<div class="stat"><span class="muted">Cash collected</span><strong id="todayCash">₹0</strong></div>
+<div class="stat"><span class="muted">UPI collected</span><strong id="todayUpi">₹0</strong></div>
+<div class="stat"><span class="muted">Bills today</span><strong id="todayBills">0</strong></div>
+<div class="stat"><span class="muted">Menu categories</span><strong id="catCount">—</strong></div>
+<div class="stat"><span class="muted">Menu items</span><strong id="itemCount">—</strong></div>
+</div>
+<div class="panel" style="margin-top:16px"><h2>Daily collection report</h2>
+<div class="tools"><input type="date" id="reportDate"><button id="refreshReport">Refresh report</button></div>
+<div class="statgrid"><div class="stat"><span class="muted">Cash</span><strong id="reportCash">₹0</strong></div><div class="stat"><span class="muted">UPI</span><strong id="reportUpi">₹0</strong></div><div class="stat"><span class="muted">Online pending</span><strong id="reportOnline">₹0</strong></div></div>
+<p class="muted" id="reportCount" style="margin-top:10px">0 bills recorded for this date.</p></div>
+<div class="panel" style="margin-top:16px"><h2>Sales history</h2>
+<div class="tools"><input id="historySearch" placeholder="Search bill number, table or payment method…"><button class="secondary" id="exportSales">Export CSV</button></div><div id="salesHistory"></div></div>
+<div class="panel" style="margin-top:16px"><h2>Menu setup</h2><p class="muted">Your uploaded menu has been entered as selectable items with half/full or size options where shown. GST is disabled. Check spellings and prices before going live.</p><button onclick="window.print()">Print menu list</button></div>
+</section>
+</main><footer>CAFE CORNER · Menu prices entered from the two supplied menu images · ₹ INR</footer>
+<script type="module">
+import { placeQrOrder, listenForQrOrders, updateQrOrderStatus } from "./firebase.js";
+
+const groups = [
+["Non-Veg Starters", [["Chicken 65",129,189],["Chicken Manchurian",139,199],["Chicken Chilly",139,199],["Chicken Lollypop",129,229],["Pepper Chicken",149,219],["Chicken 555 / Chicken Special",149,219],["Dragon Chicken",159,229],["Chicken Majestic",149,219],["Lemon Chicken",149,219],["Crispy Chicken",139,199],["Honey Chicken",159,229]]],
+["Veg Starters", [["Paneer 65 / Paneer Special",129,189],["Paneer Manchurian",139,199],["Paneer Chilly",139,199],["Baby Corn 65 / Baby Corn Special",119,179],["Baby Corn Chilly",129,189],["Baby Corn Manchurian",129,189]]],
+["Rice & Noodles", [["Veg Fried Rice",59,109],["Egg Fried Rice",69,119],["Gobi Fried Rice",69,119],["Zeera Rice",79,129],["Chicken Fried Rice",79,129],["Sezwan Fried Rice",99,149],["Veg Noodles",59,109],["Egg Noodles",69,119],["Gobi Noodles",69,119],["Chicken Noodles",79,129],["Sezwan Noodles",99,149]]],
+["Gobi", [["Gobi Manchurian",49,89],["Gobi Chilly",49,89],["Gobi 65",49,89]]],
+["Hot Beverages", [["Coffee",20],["Caramel Coffee",30],["Green Tea",20],["Black Coffee",20],["Boost",20],["Horlicks",20]]],
+["Cold Beverages", [["Cold Coffee",79],["Chocolate Cold Coffee",99]]],
+["Fresh Juices", [["Pineapple Juice",59],["Watermelon Juice",59],["Pomegranate Juice",69],["Banana Juice",69],["Apple Juice",69]]],
+["Mojitos", [["Mint Mojito",59],["Pineapple Mojito",79],["Blue Curaco Mojito",79],["Strawberry Mojito",79],["Green Apple Mojito",79],["Grape Mojito",79],["Litchi Mojito",79],["Kiwi Mojito",79],["Black Current Mojito",89],["Blue berry Mojito",99]]],
+["Milkshakes", [["Vanilla Shake",69],["Oreo Shake",99],["Dark Fantacy Shake",99],["Strawberry Shake",99],["Pista Shake",99],["Black Currant Shake",99],["Chocolate Shake",99],["Butterscotch Shake",119],["Dates Shake",119],["Kit Kat Shake",129]]],
+["Ice Cream", [["Vennala",40],["Pista",40],["Strawberry",40],["Butterscotch",50],["Chocolate",50]]],
+["French Fries", [["Salted Fries",59,99],["Peri Peri Fries",69,119]]],
+["Loaded Fries", [["Crispy Chicken Loaded Fries",199],["Tandoori Chicken Loaded Fries",199]]],
+["Cheese Shots", [["Potato Cheese Shots (5 pcs)",69],["Potato Cheese Shots (10 pcs)",119],["Chicken Cheese Shots (5 pcs)",79],["Chicken Cheese Shots (10 pcs)",139]]],
+["Nuggets", [["Chicken Nuggets (3 pcs)",59],["Chicken Nuggets (6 pcs)",89],["Chicken Nuggets (9 pcs)",119],["Veg Nuggets (3 pcs)",49],["Veg Nuggets (6 pcs)",79],["Veg Nuggets (9 pcs)",109]]],
+["Boneless", [["Chicken Popcorn (Small)",99],["Chicken Popcorn (Large)",149],["Chicken Strips (Small)",79],["Chicken Strips (Large)",159]]],
+["Fried Chicken", [["Leg Pieces (2 pcs)",119],["Wings (2 pcs)",99]]],
+["Momos Steam", [["Veg Momos (3 pcs)",49],["Veg Momos (6 pcs)",79],["Veg Momos (9 pcs)",109],["Corn Momos (3 pcs)",49],["Corn Momos (6 pcs)",79],["Corn Momos (9 pcs)",109],["Paneer Momos (3 pcs)",59],["Paneer Momos (6 pcs)",89],["Paneer Momos (9 pcs)",119],["Chicken Momos (3 pcs)",59],["Chicken Momos (6 pcs)",89],["Chicken Momos (9 pcs)",119]]],
+["Momos Fried", [["Veg Momos (3 pcs)",59],["Veg Momos (6 pcs)",89],["Veg Momos (9 pcs)",119],["Corn Momos (3 pcs)",59],["Corn Momos (6 pcs)",89],["Corn Momos (9 pcs)",119],["Paneer Momos (3 pcs)",69],["Paneer Momos (6 pcs)",99],["Paneer Momos (9 pcs)",129],["Chicken Momos (3 pcs)",69],["Chicken Momos (6 pcs)",99],["Chicken Momos (9 pcs)",129]]],
+["Pizzas", [["Veg Pizza",149,199],["Sweet Corn Pizza",149,199],["Baby Corn Pizza",149,199],["Paneer Pizza",179,229],["Cheesy Pizza",179,229],["Chicken Crispy Pizza",179,229],["Chicken Peri Peri Pizza",179,229]]],
+["Burgers", [["Veg Patty Burger",79],["Chicken Patty Burger",89],["Crispy Chicken Burger",119],["Double Chicken Patty Burger",159]]],
+["Rolls", [["Chicken Shawarma Roll",99],["Special Chicken Shawarma Roll",129],["Chicken Crispy Roll",99]]],
+["Sandwich", [["Veg Sandwich",79],["Paneer Sandwich",99],["Chicken Sandwich",119]]],
+["Combo Offers", [["Chicken Burger + Fries + Mint",209],["Chicken Pizza + Fries + Mint",209],["Chicken Sandwich + Fries + Mint",209]]]
+];
+const extras={ "Extra Cheese":29 };
+const items=[];groups.forEach(([cat,rows])=>rows.forEach(r=>{if(r.length===3){items.push({cat,name:r[0],opts:[["Half",r[1]],["Full",r[2]]]})}else items.push({cat,name:r[0],opts:[["Regular",r[1]]]})}));
+let cart=[],custCart=[],filter="All";
+let sales=JSON.parse(localStorage.getItem("cafeCornerSales")||"[]");
+let nextBill=Number(localStorage.getItem("cafeCornerNextBill")||"1");
+const money=n=>"₹"+Number(n).toFixed(2).replace(/\\.00$/,"");
+function renderCats(){document.getElementById("categories").innerHTML=["All",...groups.map(g=>g[0])].map(c=>`<button class="${filter===c?'active':'secondary'}" onclick="filter='${c.replace(/'/g,"\\'")}';renderMenu()">${c}</button>`).join("")}
+function cards(target,query=""){let arr=items.filter(x=>(filter==="All"||target==="custMenu"||x.cat===filter)&&x.name.toLowerCase().includes(query.toLowerCase()));document.getElementById(target).innerHTML=arr.map((x)=>`<article class="item"><div class="cat">${x.cat}</div><h3>${x.name}</h3><div class="variants">${x.opts.map(o=>`<button onclick="${target==='menu'?'addToCart':'addCust'}('${x.name.replace(/'/g,"\\'")}','${o[0]}',${o[1]})">${o[0]} · ${money(o[1])}</button>`).join("")}</div></article>`).join("")||'<p class="muted">No matching items.</p>'}
+function renderMenu(){renderCats();cards("menu",document.getElementById("search").value)}
+function addToCart(name,size,price){let x=cart.find(i=>i.name===name&&i.size===size);if(x)x.qty++;else cart.push({name,size,price,qty:1});renderCart()}
+function addCust(name,size,price){let x=custCart.find(i=>i.name===name&&i.size===size);if(x)x.qty++;else custCart.push({name,size,price,qty:1});renderCustCart()}
+function rowsHTML(arr,fn){return arr.map((x,i)=>`<div class="cart-row"><div><b>${x.name}</b><small>${x.size} · ${money(x.price)} each</small><div class="qty"><button onclick="${fn}(${i},-1)">−</button>${x.qty}<button onclick="${fn}(${i},1)">+</button></div></div><b>${money(x.price*x.qty)}</b></div>`).join("")||'<p class="muted">No items added yet.</p>'}
+function renderCart(){document.getElementById("cart").innerHTML=rowsHTML(cart,"changeQty");let s=cart.reduce((a,x)=>a+x.price*x.qty,0);document.getElementById("subtotal").textContent=money(s);document.getElementById("total").textContent=money(s)}
+function changeQty(i,d){cart[i].qty+=d;if(cart[i].qty<=0)cart.splice(i,1);renderCart()}
+function renderCustCart(){document.getElementById("custCart").innerHTML=rowsHTML(custCart,"changeCustQty")}
+function changeCustQty(i,d){custCart[i].qty+=d;if(custCart[i].qty<=0)custCart.splice(i,1);renderCustCart()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.className="secondary");b.className="active";["pos","customer","admin"].forEach(v=>document.getElementById(v+"View").classList.toggle("hidden",v!==b.dataset.view))});
+document.getElementById("search").oninput=renderMenu;
+document.getElementById("custSearch").oninput=e=>cards("custMenu",e.target.value);
+document.getElementById("clear").onclick=()=>{cart=[];renderCart()};
+document.getElementById("checkout").onclick=()=>{
+ if(!cart.length)return alert("Add items to the bill first.");
+ const total=cart.reduce((a,x)=>a+x.price*x.qty,0),method=document.getElementById("payment").value,now=new Date();
+ const billNo="CC-"+String(nextBill++).padStart(5,"0");
+ const record={billNo,date:now.toISOString(),displayDate:now.toLocaleString(),table:document.getElementById("table").value,payment:method,total,items:cart.map(x=>({...x}))};
+ sales.unshift(record);localStorage.setItem("cafeCornerSales",JSON.stringify(sales));localStorage.setItem("cafeCornerNextBill",String(nextBill));
+ const lines=cart.map(x=>`${x.name} (${x.size}) x${x.qty}  ${money(x.price*x.qty)}`).join("\\n");
+ const receipt=`CAFE CORNER\\nGOOD FOOD • GOOD MOOD\\n--------------------------------\\nBill: ${billNo}\\n${now.toLocaleString()}\\n${record.table}\\n--------------------------------\\n${lines}\\n--------------------------------\\nSUBTOTAL: ${money(total)}\\nGST: Disabled\\nTOTAL: ${money(total)}\\nPayment: ${method}\\n${method.startsWith("Online")?"PAYMENT STATUS: PENDING — verify gateway payment":"PAYMENT STATUS: Recorded"}\\nThank you! Visit again.`;
+ const w=window.open("","_blank","width=380,height=650");if(w){w.document.write(`<pre style="font:14px monospace;white-space:pre-wrap;padding:20px">${receipt}</pre>`);w.document.close();w.print()}
+ cart=[];renderCart();renderReports();
+};
+document.getElementById("placeOrder").onclick=async()=>{
+ if(!custCart.length)return alert("Add items to your order.");
+ const btn=document.getElementById("placeOrder");
+ btn.disabled=true; btn.textContent="Sending order…";
+ try {
+   const tableName=document.getElementById("custTable").value;
+   const orderId=await placeQrOrder({tableName,items:custCart.map(x=>({...x}))});
+   document.getElementById("orderMessage").textContent=`Order sent to Cafe Corner! Order ID: ${orderId.slice(0,8)}.`;
+   custCart=[];renderCustCart();
+ } catch(err) {
+   console.error(err);
+   document.getElementById("orderMessage").textContent=`Order not sent: ${err.message}`;
+ } finally { btn.disabled=false; btn.textContent="Place order"; }
+};
+
+function dateKey(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`}
+function renderReports(){
+ const today=dateKey(new Date()),todays=sales.filter(s=>dateKey(s.date)===today);
+ const cash="Cash",upi="UPI (record payment)",online="Online (gateway setup required)";
+ const sum=(arr,m)=>arr.filter(s=>s.payment===m).reduce((a,s)=>a+s.total,0);
+ const collected=todays.filter(s=>!s.payment.startsWith("Online"));
+ document.getElementById("todaySales").textContent=money(collected.reduce((a,s)=>a+s.total,0));
+ document.getElementById("todayCash").textContent=money(sum(todays,cash));
+ document.getElementById("todayUpi").textContent=money(sum(todays,upi));
+ document.getElementById("todayBills").textContent=todays.length;
+ const date=document.getElementById("reportDate").value||today,chosen=sales.filter(s=>dateKey(s.date)===date);
+ document.getElementById("reportCash").textContent=money(sum(chosen,cash));
+ document.getElementById("reportUpi").textContent=money(sum(chosen,upi));
+ document.getElementById("reportOnline").textContent=money(sum(chosen,online));
+ document.getElementById("reportCount").textContent=`${chosen.length} bills recorded for ${date}. Cash + UPI collected: ${money(sum(chosen,cash)+sum(chosen,upi))}.`;
+ renderHistory();
+}
+function renderHistory(){
+ const q=(document.getElementById("historySearch").value||"").toLowerCase();
+ const rows=sales.filter(s=>[s.billNo,s.table,s.payment,s.displayDate].join(" ").toLowerCase().includes(q));
+ document.getElementById("salesHistory").innerHTML=rows.length?`<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Bill</th><th align="left">Date & time</th><th align="left">Table</th><th align="left">Payment</th><th align="right">Amount</th></tr></thead><tbody>${rows.map(s=>`<tr style="border-top:1px solid var(--line)"><td style="padding:10px 5px">${s.billNo}</td><td>${s.displayDate}</td><td>${s.table}</td><td>${s.payment}</td><td align="right">${money(s.total)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No bills recorded yet.</p>';
+}
+document.getElementById("reportDate").value=dateKey(new Date());
+document.getElementById("refreshReport").onclick=renderReports;
+document.getElementById("historySearch").oninput=renderHistory;
+document.getElementById("exportSales").onclick=()=>{
+ const header=["Bill","Date","Table","Payment","Total","Items"],rows=sales.map(s=>[s.billNo,s.displayDate,s.table,s.payment,s.total,s.items.map(i=>`${i.name} ${i.size} x${i.qty}`).join("; ")]);
+ const csv=[header,...rows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="cafe-corner-sales.csv";a.click();URL.revokeObjectURL(url);
+};
+let soundEnabled=false;
+let knownOrderIds=new Set();
+let audioContext=null;
+document.getElementById("enableSound").onclick=async()=>{
+ try {
+   audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();
+   await audioContext.resume(); soundEnabled=true;
+   document.getElementById("enableSound").textContent="Order sound enabled";
+   document.getElementById("firebaseStatus").textContent="Sound enabled. Listening for new QR orders…";
+ } catch(e) { alert("Your browser could not enable sound. Check browser permissions."); }
+};
+function playOrderChime(){
+ if(!soundEnabled||!audioContext)return;
+ [880,1175].forEach((freq,i)=>{
+   const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+   osc.frequency.value=freq; osc.type="sine";
+   gain.gain.setValueAtTime(0.0001,audioContext.currentTime+i*0.18);
+   gain.gain.exponentialRampToValueAtTime(0.18,audioContext.currentTime+i*0.18+0.03);
+   gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+i*0.18+0.22);
+   osc.connect(gain);gain.connect(audioContext.destination);
+   osc.start(audioContext.currentTime+i*0.18);osc.stop(audioContext.currentTime+i*0.18+0.24);
+ });
+}
+function renderLiveOrders(orders){
+ const target=document.getElementById("liveOrders");
+ const fresh=orders.filter(o=>o.status==="new"&&!knownOrderIds.has(o.id));
+ if(knownOrderIds.size) { if(fresh.length) playOrderChime(); }
+ orders.forEach(o=>knownOrderIds.add(o.id));
+ target.innerHTML=orders.length?orders.map(o=>`<article class="order">
+   <div style="display:flex;justify-content:space-between;gap:8px"><b>${o.tableName||"Table"}</b><span class="pill">${o.status||"new"}</span></div>
+   <p style="margin:8px 0">${(o.items||[]).map(i=>`${i.name} (${i.size||"Regular"}) × ${i.qty}`).join("<br>")}</p>
+   <b>${money(o.total||0)}</b>
+   <div class="variants" style="margin-top:10px">
+     <button type="button" data-order-id="${o.id}" data-status="accepted">Accept</button>
+     <button type="button" data-order-id="${o.id}" data-status="preparing">Preparing</button>
+     <button type="button" data-order-id="${o.id}" data-status="ready">Ready</button>
+     <button type="button" data-order-id="${o.id}" data-status="completed">Complete</button>
+   </div>
+ </article>`).join(""):'<p class="muted">No QR orders yet.</p>';
+ target.querySelectorAll("button[data-order-id]").forEach(btn=>btn.onclick=async()=>{
+   btn.disabled=true;
+   try { await updateQrOrderStatus(btn.dataset.orderId,btn.dataset.status); }
+   catch(err){alert("Could not update order: "+err.message);btn.disabled=false;}
+ });
+}
+try {
+ listenForQrOrders(renderLiveOrders,err=>{
+   console.error(err);
+   document.getElementById("firebaseStatus").textContent="Firebase error: "+err.message;
+ });
+ document.getElementById("firebaseStatus").textContent="Connected to Firebase. Waiting for QR orders…";
+} catch(err) {
+ document.getElementById("firebaseStatus").textContent="Firebase setup needed: "+err.message;
+}
+
+document.getElementById("catCount").textContent=groups.length;document.getElementById("itemCount").textContent=items.length;
+renderMenu();renderCart();cards("custMenu");renderCustCart();renderReports();
+</script></body></html>
